@@ -14,6 +14,7 @@
 #include <ranges>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -26,6 +27,9 @@ namespace analyzer {
 
 namespace rv = std::ranges::views;
 namespace rs = std::ranges;
+
+using FunctionAnalysis = std::pair<function::Function, metric::MetricResults>;
+
 /**
  * @brief Анализирует список Python-файлов и извлекает метрики для всех функций и методов.
  *
@@ -41,6 +45,7 @@ namespace rs = std::ranges;
 auto AnalyseFunctions(const std::vector<std::string> &files,
                       const analyzer::metric::MetricExtractor &metric_extractor) {
     // здесь ваш код
+    return std::vector<FunctionAnalysis>{};
 }
 
 /**
@@ -63,6 +68,7 @@ auto AnalyseFunctions(const std::vector<std::string> &files,
  */
 auto SplitByClasses(const auto &analysis) {
     // здесь ваш код
+    return std::vector<std::vector<FunctionAnalysis>>{};
 }
 
 /**
@@ -75,6 +81,7 @@ auto SplitByClasses(const auto &analysis) {
  */
 auto SplitByFiles(const auto &analysis) {
     // здесь ваш код
+    return std::vector<std::vector<FunctionAnalysis>>{};
 }
 
 /**
