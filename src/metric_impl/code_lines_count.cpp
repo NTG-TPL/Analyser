@@ -1,70 +1,62 @@
 #include "metric_impl/code_lines_count.hpp"
 
-#include <unistd.h>
-
 #include <algorithm>
-#include <array>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <filesystem>
-#include <fstream>
-#include <functional>
-#include <iostream>
+#include <iterator>
 #include <ranges>
-#include <sstream>
-#include <string>
-#include <variant>
-#include <vector>
+#include <unordered_set>
 
-#include "utils.hpp"
+#include "ast_node.hpp"
 
 namespace analyzer::metric::metric_impl {
+
+namespace {
+constexpr std::string_view body_field = "body: ";
+constexpr std::string_view block_node = "block";
+constexpr std::string_view source_whitespace = " \t\r\f";
+constexpr char comment_prefix = '#';
+}
+
+
 std::string CodeLinesCountMetric::Name() const { return kName; }
 
 MetricResult::ValueType CodeLinesCountMetric::CalculateImpl(const function::Function &f) const {
-    auto &function_ast = f.ast;
+    const auto nodes = ReadAstNodes(f.ast);
+    const auto body =
+        std::ranges::find_if(nodes, [](const AstNode &node) { return node.field == body_field && node.type == block_node; });
+    if (body == nodes.end()) {
+        return 0;
+    }
 
-    // Вспомогательная лямбда для извлечения номера строки из диапазона узла AST.
-    // Формат узла в S-выражении: (node_type [start_line,start_column] [end_line,end_column] ...)
-    // Эта функция ищет открывающую скобку "[" после заданной позиции и парсит первую координату — номер строки.
-    auto line_number = [&](int start_pos) {
-        size_t line_pos = function_ast.find("[", start_pos);
-        size_t comma_pos = function_ast.find(",", line_pos);
-        return ToInt(function_ast.substr(line_pos + 1, comma_pos - line_pos - 1));
-    };
-    // Определяем начальную и конечную строки тела функции:
-    // - начальная строка берётся из корневого узла функции (первое вхождение "[")
-    // - конечная строка ищется по шаблону "] -"
-    const int start_line = line_number(0);
-    const int end_line = line_number(function_ast.find("] -"));
-    
-    // Лямбда, проверяющая, является ли конкретная строка "кодовой", то есть не комментарием.
-    auto is_code_line = [&](int line) {
-        std::string line_marker = "[" + std::to_string(line) + ",";
-        size_t line_pos = function_ast.find(line_marker);
+    const int first_line = body->start_line;
+    const int last_line = body->end_line - (body->end_column == 0);
+    const auto body_nodes = std::ranges::subrange(std::next(body), nodes.end()) |
+                            std::views::take_while([&](const AstNode &node) { return node.indent > body->indent; });
 
-        if (line_pos == std::string::npos)
-            return false;
+    if (f.source_lines.empty()) {
+        std::unordered_set<int> lines;
+        auto code_nodes = body_nodes | std::views::filter([](const AstNode &node) {
+                              return node.type != comment_node && node.type != block_node;
+                          });
+        std::ranges::for_each(code_nodes, [&lines](const AstNode &node) {
+            lines.insert(node.start_line);
+            if (node.end_column != 0) {
+                lines.insert(node.end_line);
+            }
+        });
+        return static_cast<int>(lines.size());
+    }
 
-        size_t node_start = function_ast.rfind('(', line_pos);
-        if (node_start == std::string::npos)
-            return false;
+    const auto comment_lines = body_nodes |
+                               std::views::filter([](const AstNode &node) { return node.type == comment_node; }) |
+                               std::views::transform(&AstNode::start_line) | std::ranges::to<std::unordered_set<int>>();
 
-        std::string_view node_type =
-            std::string_view(function_ast)
-                .substr(node_start + 1, function_ast.find_first_of(" \n[", node_start + 1) - node_start - 1);
-
-        return node_type != "comment";
-    };
-    // === ВАШ КОД ДОЛЖЕН БЫТЬ ЗДЕСЬ ===
-    //
-    // Цель: подсчитать количество строк в диапазоне [start_line + 1, end_line],
-    // которые действительно содержат код (а не только комментарии или пустые строки).
-    //
-    // Почему start_line + 1?
-    // Потому что первая строка — это строка с объявлением функции (def ...),
-    // а тело функции начинается со следующей строки (обычно с отступа).                                             std::views::filter([&](int line) { return is_code_line(line); })));
+    const auto lines =
+        std::views::iota(first_line) | std::views::take_while([last_line](int line) { return line <= last_line; });
+    return static_cast<int>(std::ranges::count_if(lines, [&](int line) {
+        const auto &source = f.source_lines.at(line - nodes.front().start_line);
+        const auto first = source.find_first_not_of(source_whitespace);
+        return first != std::string::npos && !(source[first] == comment_prefix && comment_lines.contains(line));
+    }));
 }
 
 }  // namespace analyzer::metric::metric_impl

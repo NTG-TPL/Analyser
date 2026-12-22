@@ -1,0 +1,3 @@
+#!/bin/sh
+
+git clang-format --staged --quiet --style=file --extensions=c,cc,cpp,cxx,h,hh,hpp,hxx

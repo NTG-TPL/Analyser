@@ -36,8 +36,9 @@ void AverageAccumulator::Reset() {
 }
 
 double AverageAccumulator::Get() const {
-    if (!is_finalized)
+    if (!is_finalized) {
         throw std::runtime_error("AverageAccumulator::Get() called before Finalize()");
+    }
     return average;
 }
 }  // namespace analyzer::metric_accumulator::metric_accumulator_impl

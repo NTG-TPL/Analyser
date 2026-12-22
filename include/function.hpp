@@ -13,6 +13,8 @@
 #include <ranges>
 #include <sstream>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -29,6 +31,7 @@ struct Function {
     std::optional<std::string> class_name;
     std::string name;
     std::string ast;
+    std::vector<std::string> source_lines;
 };
 
 struct FunctionExtractor {
@@ -52,6 +55,7 @@ private:
         Position end;
     };
 
+    static std::pair<Position, size_t> ParseAstPosition(std::string_view ast, size_t offset);
     FunctionNameLocation GetNameLocation(const std::string &function_ast);
     std::string GetNameFromSource(const std::string &function_ast, const std::vector<std::string> &lines);
     std::optional<ClassInfo> FindEnclosingClass(const std::string &ast, const FunctionNameLocation &func_loc);

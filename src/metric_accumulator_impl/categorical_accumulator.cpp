@@ -31,8 +31,9 @@ void CategoricalAccumulator::Reset() {
 }
 
 const std::unordered_map<std::string, int> &CategoricalAccumulator::Get() const {
-    if (!is_finalized)
+    if (!is_finalized) {
         throw std::runtime_error("CategoricalAccumulator::Get() called before Finalize()");
+    }
     return categories_freq;
 }
 }  // namespace analyzer::metric_accumulator::metric_accumulator_impl

@@ -38,8 +38,9 @@ std::string File::GetAst(const std::string &filename) try {
     std::array<char, 256> buffer;
 
     using PipePtr = std::unique_ptr<FILE, decltype([](FILE *pipe) {
-                                        if (!pipe)
+                                        if (!pipe) {
                                             return;
+                                        }
 
                                         int status = pclose(pipe);
                                         if (WIFEXITED(status)) {

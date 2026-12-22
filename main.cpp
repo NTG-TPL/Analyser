@@ -28,8 +28,9 @@
 
 int main(int argc, char *argv[]) {
     analyzer::cmd::ProgramOptions options;
-    if (!options.Parse(argc, argv))
+    if (!options.Parse(argc, argv)) {
         return 1;
+    }
     using namespace analyser::metric::metric_impl;
     analyser::metric::MetricExtractor metric_extractor;
     metric_extractor.RegisterMetric(std::make_unique<CyclomaticComplexityMetric>());
