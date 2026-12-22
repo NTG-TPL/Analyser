@@ -8,7 +8,7 @@
 #include "file.hpp"
 #include "metric_impl/code_lines_count.hpp"
 
-namespace analyzer::metric::metric_impl {
+namespace analyser::metric::metric_impl {
 
 TEST(FunctionExtractor, AcceptsCompactCoordinates) {
     file::File source("parameter_kinds.py");
@@ -46,4 +46,4 @@ TEST(CountParametersMetric, CountsOnlyParametersAndPreservesRegistrationOrder) {
     EXPECT_EQ(variadic_results[1].value, MetricResult::ValueType(3));
 }
 
-}  // namespace analyzer::metric::metric_impl
+}  // namespace analyser::metric::metric_impl

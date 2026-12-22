@@ -4,7 +4,7 @@
 
 #include "file.hpp"
 
-namespace analyzer::metric::metric_impl {
+namespace analyser::metric::metric_impl {
 
 class CyclomaticComplexityTest : public testing::TestWithParam<std::pair<const char *, int>> {};
 
@@ -20,4 +20,4 @@ INSTANTIATE_TEST_SUITE_P(PythonFiles, CyclomaticComplexityTest,
                                          std::pair{"loops.py", 4}, std::pair{"exceptions.py", 5},
                                          std::pair{"match_case.py", 4}, std::pair{"ternary.py", 3}));
 
-}  // namespace analyzer::metric::metric_impl
+}  // namespace analyser::metric::metric_impl

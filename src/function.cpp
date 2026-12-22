@@ -27,7 +27,7 @@ namespace fs = std::filesystem;
 namespace rv = std::ranges::views;
 namespace rs = std::ranges;
 
-namespace analyzer::function {
+namespace analyser::function {
 
 namespace {
 constexpr char unknown_name[] = "unknown";
@@ -51,7 +51,7 @@ std::pair<FunctionExtractor::Position, size_t> FunctionExtractor::ParseAstPositi
     return {Position{line, column}, close};
 }
 
-std::vector<Function> FunctionExtractor::Get(const analyzer::file::File &file) {
+std::vector<Function> FunctionExtractor::Get(const analyser::file::File &file) {
     std::vector<Function> functions;
     size_t start = 0;
     const std::string &ast = file.ast;
@@ -184,4 +184,4 @@ std::string FunctionExtractor::GetClassNameFromSource(const ClassInfo &class_inf
     return class_line.substr(name_start, name_end - name_start);
 }
 
-}  // namespace analyzer::function
+}  // namespace analyser::function

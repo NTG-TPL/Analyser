@@ -23,7 +23,7 @@ namespace fs = std::filesystem;
 namespace rv = std::ranges::views;
 namespace rs = std::ranges;
 
-namespace analyzer::metric {
+namespace analyser::metric {
 
 struct MetricResult {
     using ValueType = std::variant<int, std::string>;
@@ -51,4 +51,4 @@ struct MetricExtractor {
     std::vector<std::unique_ptr<IMetric>> metrics;
 };
 
-}  // namespace analyzer::metric
+}  // namespace analyser::metric

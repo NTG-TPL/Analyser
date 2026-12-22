@@ -5,7 +5,7 @@
 
 #include "ast_node.hpp"
 
-namespace analyzer::metric::metric_impl {
+namespace analyser::metric::metric_impl {
 
 namespace {
 constexpr std::string_view parameters_node = "parameters";
@@ -33,4 +33,4 @@ MetricResult::ValueType CountParametersMetric::CalculateImpl(const function::Fun
     return static_cast<int>(count);
 }
 
-}  // namespace analyzer::metric::metric_impl
+}  // namespace analyser::metric::metric_impl

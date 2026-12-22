@@ -17,7 +17,7 @@
 #include <variant>
 #include <vector>
 
-namespace analyzer::metric::metric_impl {
+namespace analyser::metric::metric_impl {
 
 namespace {
 constexpr char unknown_style[] = "Unknown";
@@ -68,4 +68,4 @@ MetricResult::ValueType NamingStyleMetric::CalculateImpl(const function::Functio
     return lower_case;
 }
 
-}  // namespace analyzer::metric::metric_impl
+}  // namespace analyser::metric::metric_impl

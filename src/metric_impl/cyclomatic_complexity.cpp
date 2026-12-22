@@ -6,7 +6,7 @@
 
 #include "ast_node.hpp"
 
-namespace analyzer::metric::metric_impl {
+namespace analyser::metric::metric_impl {
 
 std::string CyclomaticComplexityMetric::Name() const { return kName; }
 
@@ -31,4 +31,4 @@ MetricResult::ValueType CyclomaticComplexityMetric::CalculateImpl(const function
     return base_complexity + static_cast<int>(branches);
 }
 
-}  // namespace analyzer::metric::metric_impl
+}  // namespace analyser::metric::metric_impl

@@ -18,7 +18,7 @@
 
 #include "metric.hpp"
 
-namespace analyzer::metric::metric_impl {
+namespace analyser::metric::metric_impl {
 
 struct CyclomaticComplexityMetric : IMetric {
     static inline const std::string kName = "Cyclomatic Complexity";
@@ -29,4 +29,4 @@ protected:
     MetricResult::ValueType CalculateImpl(const function::Function &f) const override;
 };
 
-}  // namespace analyzer::metric::metric_impl
+}  // namespace analyser::metric::metric_impl

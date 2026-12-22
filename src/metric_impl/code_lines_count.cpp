@@ -7,7 +7,7 @@
 
 #include "ast_node.hpp"
 
-namespace analyzer::metric::metric_impl {
+namespace analyser::metric::metric_impl {
 
 namespace {
 constexpr std::string_view body_field = "body: ";
@@ -59,4 +59,4 @@ MetricResult::ValueType CodeLinesCountMetric::CalculateImpl(const function::Func
     }));
 }
 
-}  // namespace analyzer::metric::metric_impl
+}  // namespace analyser::metric::metric_impl

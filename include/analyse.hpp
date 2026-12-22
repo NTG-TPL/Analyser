@@ -23,7 +23,7 @@
 #include "metric.hpp"
 #include "metric_accumulator.hpp"
 
-namespace analyzer {
+namespace analyser {
 
 namespace rv = std::ranges::views;
 namespace rs = std::ranges;
@@ -43,7 +43,7 @@ using FunctionAnalysis = std::pair<function::Function, metric::MetricResults>;
  * 6. Возвращает вектор пар: (функция, результаты её метрик).
  */
 auto AnalyseFunctions(const std::vector<std::string> &files,
-                      const analyzer::metric::MetricExtractor &metric_extractor) {
+                      const analyser::metric::MetricExtractor &metric_extractor) {
     // здесь ваш код
     return std::vector<FunctionAnalysis>{};
 }
@@ -93,8 +93,8 @@ auto SplitByFiles(const auto &analysis) {
  * - Передаёт результаты метрик (`elem.second`) в аккумулятор через `AccumulateNextFunctionResults`.
  */
 void AccumulateFunctionAnalysis(const auto &analysis,
-                                const analyzer::metric_accumulator::MetricsAccumulator &accumulator) {
+                                const analyser::metric_accumulator::MetricsAccumulator &accumulator) {
     // здесь ваш код
 }
 
-}  // namespace analyzer
+}  // namespace analyser

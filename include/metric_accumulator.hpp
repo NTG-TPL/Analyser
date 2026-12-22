@@ -22,7 +22,7 @@
 namespace rv = std::ranges::views;
 namespace rs = std::ranges;
 
-namespace analyzer::metric_accumulator {
+namespace analyser::metric_accumulator {
 
 struct IAccumulator {
     virtual void Accumulate(const metric::MetricResult &metric_result) = 0;
@@ -53,4 +53,4 @@ private:
     std::unordered_map<std::string, std::shared_ptr<IAccumulator>> accumulators;
 };
 
-}  // namespace analyzer::metric_accumulator
+}  // namespace analyser::metric_accumulator

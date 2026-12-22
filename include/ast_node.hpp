@@ -9,7 +9,7 @@
 
 #include "utils.hpp"
 
-namespace analyzer {
+namespace analyser {
 
 inline constexpr char node_open = '(';
 inline constexpr char node_close = ')';
@@ -85,4 +85,4 @@ inline std::vector<AstNode> ReadAstNodes(std::string_view ast) {
     return nodes;
 }
 
-}
+}  // namespace analyser

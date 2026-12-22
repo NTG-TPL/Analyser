@@ -4,7 +4,7 @@
 
 #include "file.hpp"
 
-namespace analyzer::metric::metric_impl {
+namespace analyser::metric::metric_impl {
 
 TEST(CodeLinesCountMetric, CountsBodyOnSameLineAsDeclaration) {
     const auto functions = function::FunctionExtractor{}.Get(file::File("single_line.py"));
@@ -32,4 +32,4 @@ TEST(CodeLinesCountMetric, CountsMultilineStatementIncludingClosingDelimiter) {
     EXPECT_EQ(CodeLinesCountMetric{}.Calculate(functions.front()).value, MetricResult::ValueType(11));
 }
 
-}  // namespace analyzer::metric::metric_impl
+}  // namespace analyser::metric::metric_impl
