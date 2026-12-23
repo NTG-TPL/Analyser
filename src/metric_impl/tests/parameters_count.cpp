@@ -8,7 +8,13 @@
 #include "file.hpp"
 #include "metric_impl/code_lines_count.hpp"
 
+#include "metric_cases.hpp"
+
 namespace analyser::metric::metric_impl {
+
+TEST_P(PythonFunctionTest, CountsParameters) {
+    EXPECT_EQ(CountParametersMetric{}.Calculate(func).value, MetricResult::ValueType(GetParam().parameters));
+}
 
 TEST(FunctionExtractor, AcceptsCompactCoordinates) {
     file::File source("parameter_kinds.py");

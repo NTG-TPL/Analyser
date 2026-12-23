@@ -11,9 +11,12 @@
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <memory>
 #include <ranges>
 #include <sstream>
+#include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <variant>
 #include <vector>
 
@@ -37,20 +40,27 @@ protected:
 struct MetricsAccumulator {
     template <typename Accumulator>
     void RegisterAccumulator(const std::string &metric_name, std::unique_ptr<Accumulator> acc) {
-        accumulators.emplace(metric_name, std::move(acc));
+        if (!acc) {
+            throw std::invalid_argument("Null accumulator for metric: " + metric_name);
+        }
+        accumulators.try_emplace(metric_name, std::move(acc));
     }
     template <typename Accumulator>
     const Accumulator &GetFinalizedAccumulator(const std::string &metric_name) const {
-        auto metric_accululator = accumulators.at(metric_name);
-        metric_accululator->Finalize();
-        return dynamic_cast<const Accumulator&>(*metric_accululator);
+        auto *acc = dynamic_cast<Accumulator *>(&FindAccumulator(metric_name));
+        if (!acc) {
+            throw std::invalid_argument("Incorrect accumulator type for metric: " + metric_name);
+        }
+        acc->Finalize();
+        return *acc;
     }
     void AccumulateNextFunctionResults(const std::vector<metric::MetricResult> &metric_results) const;
 
     void ResetAccumulators();
 
 private:
-    std::unordered_map<std::string, std::shared_ptr<IAccumulator>> accumulators;
+    IAccumulator &FindAccumulator(const std::string &metric_name) const;
+    std::unordered_map<std::string, std::unique_ptr<IAccumulator>> accumulators;
 };
 
 }  // namespace analyser::metric_accumulator

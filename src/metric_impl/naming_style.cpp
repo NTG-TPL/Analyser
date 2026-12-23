@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -27,35 +28,35 @@ constexpr char camel_case[] = "Camel Case";
 constexpr char lower_case[] = "Lower Case";
 constexpr char underscore = '_';
 constexpr char hyphen = '-';
-}
+}  // namespace
 
 std::string NamingStyleMetric::Name() const { return kName; }
 
 MetricResult::ValueType NamingStyleMetric::CalculateImpl(const function::Function &f) const {
-    auto &functionName = f.name;
-    bool hasUnderscore = functionName.find(underscore) != std::string::npos;
-    bool hasHyphen = functionName.find(hyphen) != std::string::npos;
-    bool hasUpper = std::any_of(functionName.begin(), functionName.end(), [](char c) { return isupper(c); });
+    const auto &function_name = f.name;
+    const bool has_underscore = function_name.find(underscore) != std::string::npos;
+    const bool has_hyphen = function_name.find(hyphen) != std::string::npos;
+    const bool has_upper = std::ranges::any_of(function_name, [](unsigned char c) { return std::isupper(c); });
 
-    if (hasHyphen) {
+    if (function_name.empty() || has_hyphen) {
         return unknown_style;
     }
 
     // Проверяем snake_case
-    if (hasUnderscore) {
+    if (has_underscore) {
         // Должны быть только строчные буквы и подчеркивания
-        bool allLower = std::all_of(functionName.begin(), functionName.end(),
-                                    [](char c) { return islower(c) || c == underscore || isdigit(c); });
-        if (allLower) {
+        const bool all_lower = std::ranges::all_of(
+            function_name, [](unsigned char c) { return std::islower(c) || c == underscore || std::isdigit(c); });
+        if (all_lower) {
             return snake_case;
         }
         return unknown_style;
     }
 
     // Проверяем PascalCase/CamelCase
-    if (hasUpper) {
+    if (has_upper) {
         // Первая буква заглавная - PascalCase
-        if (isupper(functionName[0])) {
+        if (std::isupper(static_cast<unsigned char>(function_name.front()))) {
             return pascal_case;
         }
         // Первая буква строчная - camelCase

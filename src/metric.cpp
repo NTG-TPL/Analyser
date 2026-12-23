@@ -14,6 +14,7 @@
 #include <iostream>
 #include <ranges>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <variant>
 #include <vector>
@@ -21,7 +22,12 @@
 #include "function.hpp"
 
 namespace analyser::metric {
-void MetricExtractor::RegisterMetric(std::unique_ptr<IMetric> metric) { metrics.push_back(std::move(metric)); }
+void MetricExtractor::RegisterMetric(std::unique_ptr<IMetric> metric) {
+    if (!metric) {
+        throw std::runtime_error("Cannot register a null metric");
+    }
+    metrics.push_back(std::move(metric));
+}
 
 /**
  * @brief Вычисляет все зарегистрированные метрики для заданной функции.

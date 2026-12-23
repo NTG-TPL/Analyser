@@ -20,10 +20,18 @@
 namespace analyser::metric_accumulator::metric_accumulator_impl {
 
 void AverageAccumulator::Accumulate(const metric::MetricResult &metric_result) {
-    sum += std::get<int>(metric_result.value);
+    const auto *value = std::get_if<int>(&metric_result.value);
+    if (!value) {
+        throw std::runtime_error("Expected an integer for metric: " + metric_result.metric_name);
+    }
+    sum += *value;
+    is_finalized = false;
     count++;
 }
 void AverageAccumulator::Finalize() {
+    if (count == 0) {
+        throw std::runtime_error("AverageAccumulator cannot compute an average without values");
+    }
     average = static_cast<double>(sum) / count;
     is_finalized = true;
 }

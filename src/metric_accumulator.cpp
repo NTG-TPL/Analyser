@@ -19,6 +19,14 @@
 #include <vector>
 
 namespace analyser::metric_accumulator {
+IAccumulator &MetricsAccumulator::FindAccumulator(const std::string &metric_name) const {
+    const auto it = accumulators.find(metric_name);
+    if (it == accumulators.end()) {
+        throw std::runtime_error("No accumulator registered for metric: " + metric_name);
+    }
+    return *it->second;
+}
+
 /**
  * @brief Накапливает результаты метрик для одной функции.
  *
@@ -31,7 +39,8 @@ namespace analyser::metric_accumulator {
  * - Вызывается метод `Accumulate(metric_result)`, который обновляет внутреннее состояние аккумулятора.
  */
 void MetricsAccumulator::AccumulateNextFunctionResults(const std::vector<metric::MetricResult> &metric_results) const {
-    // здесь ваш код
+    rs::for_each(metric_results,
+                 [this](const auto &result) { FindAccumulator(result.metric_name).Accumulate(result); });
 }
 /**
  * @brief Сбрасывает состояние всех аккумуляторов.
@@ -40,8 +49,6 @@ void MetricsAccumulator::AccumulateNextFunctionResults(const std::vector<metric:
  * Она проходит по всем зарегистрированным аккумуляторам и вызывает у каждого метод `Reset()`,
  * который обнуляет накопленные значения (сумму, счётчик и т.д.).
  */
-void MetricsAccumulator::ResetAccumulators() {
-    // здесь ваш код
-}
+void MetricsAccumulator::ResetAccumulators() { rs::for_each(accumulators | rv::values, &IAccumulator::Reset); }
 
 }  // namespace analyser::metric_accumulator

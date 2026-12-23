@@ -1,35 +1,16 @@
 #include "metric_impl/code_lines_count.hpp"
 
-#include <gtest/gtest.h>
-
-#include "file.hpp"
+#include "metric_cases.hpp"
 
 namespace analyser::metric::metric_impl {
 
-TEST(CodeLinesCountMetric, CountsBodyOnSameLineAsDeclaration) {
-    const auto functions = function::FunctionExtractor{}.Get(file::File("single_line.py"));
-    ASSERT_EQ(functions.size(), 1);
-    EXPECT_EQ(CodeLinesCountMetric{}.Calculate(functions.front()).value, MetricResult::ValueType(1));
-}
+INSTANTIATE_TEST_SUITE_P(PythonFiles, PythonFunctionTest, testing::ValuesIn(metric_cases), [](const auto &info) {
+    const std::string filename = info.param.filename;
+    return filename.substr(0, filename.rfind('.'));
+});
 
-TEST(CodeLinesCountMetric, ExcludesMultilineSignature) {
-    const auto functions = function::FunctionExtractor{}.Get(file::File("multiline_signature.py"));
-    ASSERT_EQ(functions.size(), 1);
-    EXPECT_EQ(CodeLinesCountMetric{}.Calculate(functions.front()).value, MetricResult::ValueType(1));
-}
-
-TEST(CodeLinesCountMetric, SkipsCommentsAndBlankLines) {
-    function::FunctionExtractor extractor;
-    const auto functions = extractor.Get(file::File("comments.py"));
-    ASSERT_EQ(functions.size(), 1);
-    EXPECT_EQ(CodeLinesCountMetric{}.Calculate(functions.front()).value, MetricResult::ValueType(3));
-}
-
-TEST(CodeLinesCountMetric, CountsMultilineStatementIncludingClosingDelimiter) {
-    function::FunctionExtractor extractor;
-    const auto functions = extractor.Get(file::File("many_lines.py"));
-    ASSERT_EQ(functions.size(), 1);
-    EXPECT_EQ(CodeLinesCountMetric{}.Calculate(functions.front()).value, MetricResult::ValueType(11));
+TEST_P(PythonFunctionTest, CountsBodyLinesWithoutCommentsOrBlanks) {
+    EXPECT_EQ(CodeLinesCountMetric{}.Calculate(func).value, MetricResult::ValueType(GetParam().lines));
 }
 
 }  // namespace analyser::metric::metric_impl

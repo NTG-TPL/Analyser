@@ -4,6 +4,7 @@ add_executable(${target}
     tests/average_accumulator.cpp
     tests/categorical_accumulator.cpp
     tests/sum_average_accumulator.cpp
+    tests/metric_accumulator.cpp
 )
 
 target_link_libraries(${target}

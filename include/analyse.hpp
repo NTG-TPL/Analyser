@@ -1,3 +1,5 @@
+#pragma once
+
 #include <unistd.h>
 
 #include <algorithm>
@@ -42,14 +44,22 @@ using FunctionAnalysis = std::pair<function::Function, metric::MetricResults>;
  * 5. Для каждой функции вычисляет набор метрик через переданный `metric_extractor`.
  * 6. Возвращает вектор пар: (функция, результаты её метрик).
  */
-auto AnalyseFunctions(const std::vector<std::string> &files,
-                      const analyser::metric::MetricExtractor &metric_extractor) {
-    // здесь ваш код
-    return std::vector<FunctionAnalysis>{};
+inline auto AnalyseFunctions(const std::vector<std::string> &files,
+                             const analyser::metric::MetricExtractor &metric_extractor) {
+    const auto extract_functions = [](const std::string &filename) {
+        return function::FunctionExtractor{}.Get(file::File(filename));
+    };
+    const auto analyse = [&metric_extractor](function::Function func) {
+        auto results = metric_extractor.Get(func);
+        return FunctionAnalysis{std::move(func), std::move(results)};
+    };
+
+    return files | rv::transform(extract_functions) | rv::join | rv::as_rvalue | rv::transform(analyse) |
+           rs::to<std::vector>();
 }
 
 /**
- * 
+ *
  * @brief Группирует результаты анализа по классам.
  *
  * Эта функция:
@@ -66,9 +76,12 @@ auto AnalyseFunctions(const std::vector<std::string> &files,
  *  Чтобы убедиться, что фильтрация работает, проверьте, что свободные функции (без class_name)
  * действительно исчезают из результата.
  */
-auto SplitByClasses(const auto &analysis) {
-    // здесь ваш код
-    return std::vector<std::vector<FunctionAnalysis>>{};
+auto SplitByClasses(auto &&analysis) {
+    return std::forward<decltype(analysis)>(analysis) |
+           rv::filter([](const auto &entry) { return entry.first.class_name.has_value(); }) |
+           rv::chunk_by([](const auto &left, const auto &right) {
+               return left.first.filename == right.first.filename && left.first.class_name == right.first.class_name;
+           });
 }
 
 /**
@@ -79,9 +92,10 @@ auto SplitByClasses(const auto &analysis) {
  *   только функции из одного и того же файла (`filename`).
  * - Использует `chunk_by`, поэтому **порядок функций в `analysis` должен быть по файлам**.
  */
-auto SplitByFiles(const auto &analysis) {
-    // здесь ваш код
-    return std::vector<std::vector<FunctionAnalysis>>{};
+auto SplitByFiles(auto &&analysis) {
+    return std::forward<decltype(analysis)>(analysis) | rv::chunk_by([](const auto &left, const auto &right) {
+               return left.first.filename == right.first.filename;
+           });
 }
 
 /**
@@ -94,7 +108,8 @@ auto SplitByFiles(const auto &analysis) {
  */
 void AccumulateFunctionAnalysis(const auto &analysis,
                                 const analyser::metric_accumulator::MetricsAccumulator &accumulator) {
-    // здесь ваш код
+    rs::for_each(analysis | rv::values,
+                 [&accumulator](const auto &results) { accumulator.AccumulateNextFunctionResults(results); });
 }
 
 }  // namespace analyser

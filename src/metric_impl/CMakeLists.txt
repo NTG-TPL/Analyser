@@ -4,6 +4,8 @@ add_executable(${target}
     tests/code_lines_count.cpp
     tests/cyclomatic_complexity.cpp
     tests/parameters_count.cpp
+    tests/naming_style.cpp
+    tests/analyse.cpp
 )
 
 target_link_libraries(${target}
@@ -11,6 +13,7 @@ target_link_libraries(${target}
         GTest::GTest
         GTest::Main
         metric
+        metric_accumulator
         function
         file
 )
