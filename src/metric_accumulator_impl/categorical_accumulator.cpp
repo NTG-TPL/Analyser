@@ -22,7 +22,7 @@ namespace analyser::metric_accumulator::metric_accumulator_impl {
 void CategoricalAccumulator::Accumulate(const metric::MetricResult &metric_result) {
     const auto *category = std::get_if<std::string>(&metric_result.value);
     if (!category) {
-        throw std::runtime_error("Expected a string for metric: " + metric_result.metric_name);
+        throw std::runtime_error(std::format("Expected a string for metric: {}", metric_result.metric_name));
     }
     ++categories_freq[*category];
     is_finalized = false;
@@ -36,9 +36,7 @@ void CategoricalAccumulator::Reset() {
 }
 
 const std::unordered_map<std::string, int> &CategoricalAccumulator::Get() const {
-    if (!is_finalized) {
-        throw std::runtime_error("CategoricalAccumulator::Get() called before Finalize()");
-    }
+    RequireFinalized("CategoricalAccumulator");
     return categories_freq;
 }
 }  // namespace analyser::metric_accumulator::metric_accumulator_impl
