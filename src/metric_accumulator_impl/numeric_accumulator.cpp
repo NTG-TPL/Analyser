@@ -5,7 +5,7 @@ namespace analyser::metric_accumulator::metric_accumulator_impl {
 void NumericAccumulator::Accumulate(const metric::MetricResult &metric_result) {
     const auto *value = std::get_if<int>(&metric_result.value);
     if (!value) {
-        throw std::runtime_error(std::format("Expected an integer for metric: {}", metric_result.metric_name));
+        throw std::invalid_argument(std::format("Expected an integer for metric: {}", metric_result.metric_name));
     }
     sum += *value;
     is_finalized = false;

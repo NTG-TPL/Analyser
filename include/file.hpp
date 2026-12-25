@@ -1,17 +1,12 @@
 #pragma once
 
-#include <fstream>
-#include <iostream>
-#include <memory>
-#include <ranges>
+#include <iosfwd>
 #include <string>
 #include <vector>
 
 namespace analyser::file {
 
 struct File {
-    static inline const std::string command_prefix =
-        "tree-sitter parse --config-path /root/.config/tree-sitter/config.json ";
     File(const std::string &filename);
     std::string name;
     std::string ast;

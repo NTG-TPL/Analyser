@@ -30,7 +30,7 @@ INSTANTIATE_TEST_SUITE_P(Styles, CategoryTest,
 
 TEST(CategoricalAccumulator, RejectsNumbers) {
     CategoricalAccumulator acc;
-    EXPECT_THROW(acc.Accumulate({"style", 1}), std::runtime_error);
+    EXPECT_THROW(acc.Accumulate({"style", 1}), std::invalid_argument);
 }
 
 TEST(CategoricalAccumulator, RequiresFinalizationAfterEachChange) {

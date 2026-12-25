@@ -1,187 +1,112 @@
 #include "function.hpp"
 
-#include <unistd.h>
-
 #include <algorithm>
-#include <array>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <filesystem>
-#include <fstream>
-#include <functional>
-#include <iostream>
 #include <ranges>
-#include <sstream>
+#include <span>
 #include <string>
-#include <string_view>
 #include <utility>
-#include <variant>
 #include <vector>
 
-#include "ast_node.hpp"
-#include "file.hpp"
-#include "utils.hpp"
-
-namespace fs = std::filesystem;
-namespace rv = std::ranges::views;
-namespace rs = std::ranges;
+#include <range/v3/algorithm/for_each.hpp>
+#include <range/v3/view/generate.hpp>
+#include <range/v3/view/take_while.hpp>
 
 namespace analyser::function {
 
 namespace {
-constexpr char unknown_name[] = "unknown";
-constexpr std::string_view function_marker = "(function_definition";
-constexpr std::string_view class_marker = "(class_definition";
-constexpr std::string_view identifier_marker = "(identifier";
-constexpr std::string_view name_field = "name:";
-constexpr std::string_view class_keyword = "class";
-constexpr std::string_view class_name_whitespace = " \t";
-constexpr std::string_view class_name_delimiters = " :{(";
+namespace rs = std::ranges;
+namespace rv = std::views;
+namespace rs3 = ranges;
+namespace rv3 = ranges::views;
+
+const std::string unknown_name = "unknown";
+constexpr size_t inclusive_to_exclusive_offset = 1;
+
+using Subtree = std::span<AstNode>;
+
+Subtree NextDefinition(Subtree &remaining) {
+    const auto root = rs::find_if(remaining, [](const AstNode &node) {
+        return node.type == NodeType::FunctionDefinition || node.type == NodeType::ClassDefinition;
+    });
+    remaining = remaining.subspan(root - remaining.begin());
+    const auto definition = remaining.first(AstSubtree(remaining).size());
+    remaining = remaining.subspan(definition.size());
+    return definition;
 }
 
-std::pair<FunctionExtractor::Position, size_t> FunctionExtractor::ParseAstPosition(std::string_view ast,
-                                                                                   size_t offset) {
-    const auto open = ast.find(coordinate_open, offset);
-    const auto close = ast.find(coordinate_close, open);
-    const auto coords = ast.substr(open + 1, close - open - 1);
-    const auto separator = coords.find(coordinate_separator);
-    const auto line = static_cast<size_t>(ToInt(coords.substr(0, separator)));
-    const auto column = static_cast<size_t>(ParseAstColumn(coords, separator));
-    return {Position{line, column}, close};
+auto Definitions(Subtree nodes) {
+    auto next = [nodes]() mutable { return NextDefinition(nodes); };
+    return rv3::generate(next) | rv3::take_while([](Subtree definition) { return !definition.empty(); });
 }
 
-std::vector<Function> FunctionExtractor::Get(const analyser::file::File &file) {
+std::string GetNameFromSource(std::span<const AstNode> definition, const std::vector<std::string> &lines) {
+    const auto child_indent = definition.front().indent + ast_indent_width;
+    const auto children = definition.subspan(1) |
+                          rv::take_while([child_indent](const AstNode &node) { return node.indent >= child_indent; });
+    const auto name = rs::find_if(children, [child_indent](const AstNode &node) {
+        return node.indent == child_indent && node.field == NodeField::Name && node.type == NodeType::Identifier;
+    });
+    if (name == children.end() ||
+        std::cmp_greater_equal(name->start_line, lines.size()) ||
+        name->start_line < 0 ||
+        name->start_line != name->end_line ||
+        name->start_column < 0 ||
+        name->start_column >= name->end_column) {
+        return unknown_name;
+    }
+    const auto &line = lines[name->start_line];
+    if (std::cmp_greater(name->end_column, line.size())) {
+        return unknown_name;
+    }
+    return line.substr(name->start_column, name->end_column - name->start_column);
+}
+
+Function ExtractFunction(const file::File &file, Subtree subtree) {
+    const auto &root = subtree.front();
+    Function func{.filename = file.name, .name = GetNameFromSource(subtree, file.source_lines)};
+    if (root.start_line >= 0 &&
+        root.end_line >= root.start_line &&
+        std::cmp_less(root.start_line, file.source_lines.size())) {
+        const auto end_line = static_cast<size_t>(root.end_line) + inclusive_to_exclusive_offset;
+        const auto first = file.source_lines.begin() + root.start_line;
+        const auto last = file.source_lines.begin() + std::min(end_line, file.source_lines.size());
+        func.source_lines.assign(first, last);
+    }
+    func.ast = subtree | rv::as_rvalue | rs::to<std::vector>();
+    return func;
+}
+
+void ExtractClassMethods(const file::File &file, Subtree definition, const std::string &parent_class_name,
+                         std::vector<Function> &functions) {
+    const auto name = GetNameFromSource(definition, file.source_lines);
+    const auto qualified_name = parent_class_name.empty() ? name : parent_class_name + "." + name;
+    std::vector<Subtree> nested_classes;
+
+    rs3::for_each(Definitions(definition.subspan(1)), [&](Subtree member) {
+        if (member.front().type == NodeType::ClassDefinition) {
+            nested_classes.push_back(member);
+            return;
+        }
+        auto method = ExtractFunction(file, member);
+        method.class_name = qualified_name;
+        functions.push_back(std::move(method));
+    });
+
+    rs::for_each(nested_classes, [&](Subtree nested) { ExtractClassMethods(file, nested, qualified_name, functions); });
+}
+}  // namespace
+
+std::vector<Function> FunctionExtractor::Get(const file::File &file) {
+    auto nodes = ReadAstNodes(file.ast);
     std::vector<Function> functions;
-    size_t start = 0;
-    const std::string &ast = file.ast;
-
-    while ((start = ast.find(function_marker, start)) != std::string::npos) {
-        size_t open_braces = 1;
-        size_t end = start + function_marker.size();
-
-        while (end < ast.size() && open_braces > 0) {
-            if (ast[end] == node_open) {
-                open_braces++;
-            } else if (ast[end] == node_close) {
-                open_braces--;
-            }
-            end++;
+    rs3::for_each(Definitions(nodes), [&](Subtree definition) {
+        if (definition.front().type == NodeType::ClassDefinition) {
+            ExtractClassMethods(file, definition, {}, functions);
+        } else {
+            functions.push_back(ExtractFunction(file, definition));
         }
-
-        auto func_ast = ast.substr(start, end - start);
-        auto name_loc = GetNameLocation(func_ast);
-        std::string func_name = GetNameFromSource(func_ast, file.source_lines);
-
-        Function func{.filename = file.name, .class_name = std::nullopt, .name = func_name, .ast = std::move(func_ast)};
-        if (const auto node = ParseAstNode(func.ast); node && std::cmp_less(node->start_line, file.source_lines.size())) {
-            constexpr size_t inclusive_to_exclusive_offset = 1;
-            const auto first = file.source_lines.begin() + node->start_line;
-            const auto end_line_exclusive = static_cast<size_t>(node->end_line) + inclusive_to_exclusive_offset;
-            const auto last = file.source_lines.begin() + std::min(end_line_exclusive, file.source_lines.size());
-            func.source_lines.assign(first, last);
-        }
-
-        auto class_info = FindEnclosingClass(ast, name_loc);
-        if (class_info) {
-            func.class_name = GetClassNameFromSource(*class_info, file.source_lines);
-        }
-
-        functions.push_back(std::move(func));
-        start = end;
-    }
-
+    });
     return functions;
-}
-
-FunctionExtractor::FunctionNameLocation FunctionExtractor::GetNameLocation(const std::string &function_ast) {
-    size_t id_pos = function_ast.find(identifier_marker);
-    if (id_pos == std::string::npos) {
-        return {};
-    }
-
-    const auto [start, coord_end] = ParseAstPosition(function_ast, id_pos);
-    const auto end = ParseAstPosition(function_ast, coord_end).first;
-
-    return {start, end, {}};
-}
-
-std::string FunctionExtractor::GetNameFromSource(const std::string &function_ast,
-                                                 const std::vector<std::string> &lines) {
-    auto loc = GetNameLocation(function_ast);
-    if (loc.start.line >= lines.size()) {
-        return unknown_name;
-    }
-
-    const std::string &target_line = lines[loc.start.line];
-    if (loc.start.col >= target_line.size()) {
-        return unknown_name;
-    }
-
-    return target_line.substr(loc.start.col, loc.end.col - loc.start.col);
-}
-
-std::optional<FunctionExtractor::ClassInfo>
-FunctionExtractor::FindEnclosingClass(const std::string &ast, const FunctionNameLocation &func_loc) {
-    size_t class_pos = 0;
-    std::optional<ClassInfo> last_enclosing_class;
-
-    while ((class_pos = ast.find(class_marker, class_pos)) != std::string::npos) {
-        const auto [class_start, coord_end] = ParseAstPosition(ast, class_pos);
-        const auto dash = ast.find(range_dash, coord_end);
-        const auto [class_end, second_coord_end] = ParseAstPosition(ast, dash);
-
-        if (func_loc.start.line > class_start.line ||
-            (func_loc.start.line == class_start.line && func_loc.start.col >= class_start.col)) {
-            if (func_loc.start.line < class_end.line ||
-                (func_loc.start.line == class_end.line && func_loc.start.col <= class_end.col)) {
-                size_t name_start = ast.find(name_field, coord_end);
-                if (name_start != std::string::npos) {
-                    size_t id_start = ast.find(identifier_marker, name_start);
-                    if (id_start != std::string::npos) {
-                        size_t id_coord_start = ast.find(coordinate_open, id_start);
-                        size_t id_coord_end = ast.find(coordinate_close, id_coord_start);
-                        std::string id_coords = ast.substr(id_coord_start + 1, id_coord_end - id_coord_start - 1);
-
-                        ClassInfo class_info;
-                        class_info.start = class_start;
-                        class_info.end = class_end;
-                        last_enclosing_class = class_info;
-                    }
-                }
-            }
-        }
-
-        class_pos = second_coord_end;
-    }
-
-    return last_enclosing_class;
-}
-
-std::string FunctionExtractor::GetClassNameFromSource(const ClassInfo &class_info,
-                                                      const std::vector<std::string> &lines) {
-    if (class_info.start.line >= lines.size()) {
-        return unknown_name;
-    }
-
-    const std::string &class_line = lines[class_info.start.line];
-
-    size_t class_pos = class_line.find(class_keyword);
-    if (class_pos == std::string::npos) {
-        return unknown_name;
-    }
-
-    size_t name_start = class_line.find_first_not_of(class_name_whitespace, class_pos + class_keyword.size());
-    if (name_start == std::string::npos) {
-        return unknown_name;
-    }
-
-    size_t name_end = class_line.find_first_of(class_name_delimiters, name_start);
-    if (name_end == std::string::npos) {
-        name_end = class_line.length();
-    }
-
-    return class_line.substr(name_start, name_end - name_start);
 }
 
 }  // namespace analyser::function

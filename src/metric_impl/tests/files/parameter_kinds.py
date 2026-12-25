@@ -3,8 +3,11 @@ class Example:
         return a, b
 
 
-def variadic(a, b, c=default, *args, **kwargs):
-    return """text
+def variadic(a, b, \
+             c=default, *args, **kwargs):
+    message = """text
 
 # still in the string
 """
+    # outside the string
+    return message

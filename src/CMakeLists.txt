@@ -4,9 +4,13 @@ add_library(function
     function.cpp
 )
 
+target_link_libraries(function PRIVATE range-v3::range-v3)
+
 add_library(file
     file.cpp
 )
+
+target_link_libraries(file PRIVATE range-v3::range-v3)
 
 add_library(metric
     metric.cpp
@@ -49,7 +53,5 @@ target_include_directories(cmd_options
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-
-# Настраиваем библиотеки metric_accumulator_impl и metric_impl
 add_subdirectory(metric_accumulator_impl)
 add_subdirectory(metric_impl)

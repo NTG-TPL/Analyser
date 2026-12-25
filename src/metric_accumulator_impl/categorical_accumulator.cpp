@@ -22,7 +22,7 @@ namespace analyser::metric_accumulator::metric_accumulator_impl {
 void CategoricalAccumulator::Accumulate(const metric::MetricResult &metric_result) {
     const auto *category = std::get_if<std::string>(&metric_result.value);
     if (!category) {
-        throw std::runtime_error(std::format("Expected a string for metric: {}", metric_result.metric_name));
+        throw std::invalid_argument(std::format("Expected a string for metric: {}", metric_result.metric_name));
     }
     ++categories_freq[*category];
     is_finalized = false;

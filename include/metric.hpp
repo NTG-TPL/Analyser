@@ -1,34 +1,17 @@
 #pragma once
-#include <unistd.h>
-
-#include <algorithm>
-#include <any>
-#include <array>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <filesystem>
-#include <fstream>
-#include <functional>
-#include <iostream>
-#include <ranges>
-#include <sstream>
+#include <memory>
 #include <string>
 #include <variant>
 #include <vector>
 
 #include "function.hpp"
 
-namespace fs = std::filesystem;
-namespace rv = std::ranges::views;
-namespace rs = std::ranges;
-
 namespace analyser::metric {
 
 struct MetricResult {
     using ValueType = std::variant<int, std::string>;
-    std::string metric_name;  // Название метрики
-    ValueType value;          // Значение метрики
+    std::string metric_name;
+    ValueType value;
 };
 
 struct IMetric {

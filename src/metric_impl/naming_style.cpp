@@ -1,72 +1,44 @@
 #include "metric_impl/naming_style.hpp"
 
-#include <unistd.h>
-
 #include <algorithm>
-#include <array>
 #include <cctype>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <filesystem>
-#include <fstream>
-#include <functional>
-#include <iostream>
-#include <ranges>
-#include <sstream>
 #include <string>
-#include <variant>
-#include <vector>
 
 namespace analyser::metric::metric_impl {
 
 namespace {
-constexpr char unknown_style[] = "Unknown";
-constexpr char snake_case[] = "Snake Case";
-constexpr char pascal_case[] = "Pascal Case";
-constexpr char camel_case[] = "Camel Case";
-constexpr char lower_case[] = "Lower Case";
+const std::string unknown_style = "Unknown";
+const std::string snake_case = "Snake Case";
+const std::string pascal_case = "Pascal Case";
+const std::string camel_case = "Camel Case";
+const std::string lower_case = "Lower Case";
 constexpr char underscore = '_';
-constexpr char hyphen = '-';
 }  // namespace
 
 std::string NamingStyleMetric::Name() const { return kName; }
 
 MetricResult::ValueType NamingStyleMetric::CalculateImpl(const function::Function &f) const {
-    const auto &function_name = f.name;
-    const bool has_underscore = function_name.find(underscore) != std::string::npos;
-    const bool has_hyphen = function_name.find(hyphen) != std::string::npos;
-    const bool has_upper = std::ranges::any_of(function_name, [](unsigned char c) { return std::isupper(c); });
-
-    if (function_name.empty() || has_hyphen) {
+    const auto &name = f.name;
+    const auto lower = [](unsigned char c) { return std::islower(c) != 0; };
+    const auto upper = [](unsigned char c) { return std::isupper(c) != 0; };
+    if (!std::ranges::any_of(name, lower)) {
         return unknown_style;
     }
-
-    // Проверяем snake_case
-    if (has_underscore) {
-        // Должны быть только строчные буквы и подчеркивания
-        const bool all_lower = std::ranges::all_of(
-            function_name, [](unsigned char c) { return std::islower(c) || c == underscore || std::isdigit(c); });
-        if (all_lower) {
-            return snake_case;
-        }
+    if (name.contains(underscore)) {
+        const auto valid = [&](unsigned char c) { return lower(c) || c == underscore || std::isdigit(c); };
+        return std::ranges::all_of(name, valid) ? snake_case : unknown_style;
+    }
+    if (std::ranges::all_of(name, lower)) {
+        return lower_case;
+    }
+    const auto valid = [&](unsigned char c) { return lower(c) || upper(c) || std::isdigit(c); };
+    if (!std::ranges::all_of(name, valid) || !std::ranges::any_of(name, upper)) {
         return unknown_style;
     }
-
-    // Проверяем PascalCase/CamelCase
-    if (has_upper) {
-        // Первая буква заглавная - PascalCase
-        if (std::isupper(static_cast<unsigned char>(function_name.front()))) {
-            return pascal_case;
-        }
-        // Первая буква строчная - camelCase
-        else {
-            return camel_case;
-        }
+    if (upper(name.front())) {
+        return pascal_case;
     }
-
-    // Все символы строчные без разделителей
-    return lower_case;
+    return lower(name.front()) ? camel_case : unknown_style;
 }
 
 }  // namespace analyser::metric::metric_impl
