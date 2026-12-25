@@ -1,0 +1,21 @@
+Checks: '-*,clang-diagnostic-*,readability-identifier-naming,readability-braces-around-statements'
+WarningsAsErrors: 'readability-identifier-naming,readability-braces-around-statements'
+HeaderFilterRegex: '(^|/)(include|src)/'
+CheckOptions:
+  readability-braces-around-statements.ShortStatementLines: 0
+  readability-identifier-naming.NamespaceCase: lower_case
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.TypeAliasCase: CamelCase
+  readability-identifier-naming.FunctionCase: CamelCase
+  readability-identifier-naming.MethodCase: CamelCase
+  readability-identifier-naming.MemberCase: lower_case
+  readability-identifier-naming.ParameterCase: lower_case
+  readability-identifier-naming.VariableCase: lower_case
+  readability-identifier-naming.ConstexprVariableCase: lower_case
+  readability-identifier-naming.ClassConstantCase: CamelCase
+  readability-identifier-naming.ClassConstantPrefix: k
+  readability-identifier-naming.ClassConstantIgnoredRegexp: '^command_prefix$'
+  readability-identifier-naming.IgnoreMainLikeFunctions: true

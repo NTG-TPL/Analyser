@@ -1,6 +1,7 @@
 Language: Cpp
 BasedOnStyle: LLVM
 ColumnLimit: 120
+BreakBinaryOperations: RespectPrecedence
 CompactNamespaces: true
 AccessModifierOffset: -4
 ContinuationIndentWidth: 4

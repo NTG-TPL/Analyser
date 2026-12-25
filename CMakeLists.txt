@@ -12,10 +12,11 @@ find_package(Boost REQUIRED COMPONENTS program_options)
 
 include_directories(PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
-# Сначала настраиваем библиотеки, которые будут подключаться к analyzer
+include(CTest)
+enable_testing()
+
 add_subdirectory(src)
 
-# Настраиваем сборку основного приложения analyzer
 set(target analyzer)
 add_executable(${target} main.cpp)
 
@@ -24,14 +25,9 @@ target_link_libraries(${target}
         metric_accumulator
         metric
         cmd_options
-        #range-v3::range-v3
 )
 
-# BUILD_INTERFACE автоматически подключает include-пути всех библиотек, указанных в target_link_libraries для analyzer
 target_include_directories(${target}
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 )
-
-include(CTest)
-enable_testing()

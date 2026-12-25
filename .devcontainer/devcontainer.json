@@ -7,7 +7,7 @@
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
   "remoteUser": "dev",
   "initializeCommand": "mkdir -p ~/.conan2",
-  "postStartCommand": "conan profile detect || true",
+  "postStartCommand": "conan profile path default >/dev/null 2>&1 || conan profile detect",
   "customizations": {
     "vscode": {
       "extensions": [

@@ -1,21 +1,10 @@
-#include <unistd.h>
-
 #include <algorithm>
-#include <array>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
-#include <filesystem>
-#include <fstream>
-#include <functional>
-#include <iomanip>
-#include <iostream>
+#include <exception>
+#include <memory>
 #include <print>
-#include <ranges>
-#include <sstream>
-#include <string>
 #include <variant>
-#include <vector>
 
 #include "analyse.hpp"
 #include "cmd_options.hpp"
@@ -26,10 +15,11 @@
 #include "metric_accumulator_impl/accumulators.hpp"
 #include "metric_impl/metrics.hpp"
 
-int main(int argc, char *argv[]) {
-    analyzer::cmd::ProgramOptions options;
-    if (!options.Parse(argc, argv))
-        return 1;
+int main(int argc, char *argv[]) try {
+    analyser::cmd::ProgramOptions options;
+    if (!options.Parse(argc, argv)) {
+        return EXIT_FAILURE;
+    }
     using namespace analyser::metric::metric_impl;
     analyser::metric::MetricExtractor metric_extractor;
     metric_extractor.RegisterMetric(std::make_unique<CyclomaticComplexityMetric>());
@@ -39,6 +29,10 @@ int main(int argc, char *argv[]) {
 
     auto analysis = analyser::AnalyseFunctions(options.GetFiles(), metric_extractor);
 
+    if (analysis.empty()) {
+        std::println("No functions found.");
+        return EXIT_SUCCESS;
+    }
     std::println("Analysis for every function:");
     std::ranges::for_each(analysis, [&](const auto &elem) {
         const auto &[function, metrics] = elem;
@@ -65,7 +59,7 @@ int main(int argc, char *argv[]) {
         auto &naming_acc_metric =
             accumulator.template GetFinalizedAccumulator<CategoricalAccumulator>(NamingStyleMetric::kName);
         std::ranges::for_each(naming_acc_metric.Get(), [](const auto &elem) {
-            std::println("    Naming style '{}' is occured {} times", elem.first, elem.second);
+            std::println("    Naming style '{}': {}", elem.first, elem.second);
         });
         auto &cl_acc_metric =
             accumulator.template GetFinalizedAccumulator<SumAverageAccumulator>(CodeLinesCountMetric::kName);
@@ -91,7 +85,8 @@ int main(int argc, char *argv[]) {
     std::ranges::for_each(analysis_by_classes, [&accumulator, &print_accumulated_analysis](const auto &analysis) {
         analyser::AccumulateFunctionAnalysis(analysis, accumulator);
         std::println();
-        std::println("Accumulated Analysis for сlass {}:", analysis.front().first.class_name.value());
+        std::println("Accumulated Analysis for class {} in {}:", analysis.front().first.class_name.value(),
+                     analysis.front().first.filename);
         print_accumulated_analysis(accumulator);
         accumulator.ResetAccumulators();
     });
@@ -100,5 +95,8 @@ int main(int argc, char *argv[]) {
     std::println();
     std::println("Accumulated Analysis for All Functions:");
     print_accumulated_analysis(accumulator);
-    return 0;
+    return EXIT_SUCCESS;
+} catch (const std::exception &error) {
+    std::println(stderr, "Analysis failed: {}", error.what());
+    return EXIT_FAILURE;
 }

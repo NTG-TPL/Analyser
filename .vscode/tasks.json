@@ -32,6 +32,16 @@
             "group": {
                 "kind": "build"
             }
+        },
+        {
+            "label": "Lint: clang-tidy",
+            "type": "process",
+            "command": "run-clang-tidy-20",
+            "args": ["-p", "build", "-quiet"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": "$gcc"
         }
     ]
 }
